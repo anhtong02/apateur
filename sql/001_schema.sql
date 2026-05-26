@@ -38,3 +38,20 @@ CREATE TABLE compatibility (
     notes      TEXT,
     PRIMARY KEY (body_id, lens_id)
 );
+
+-- Photos and their extracted EXIF. All settings nullable (Risk 1: EXIF is often missing).
+CREATE TABLE photos (
+    photo_id      SERIAL PRIMARY KEY,
+    source        TEXT NOT NULL,            -- where it came from: 'sample', 'unsplash', etc.
+    source_path   TEXT NOT NULL,            -- original file path or id
+    camera_make   TEXT,
+    camera_model  TEXT,
+    lens_model    TEXT,
+    focal_mm      NUMERIC(6,1),
+    aperture_f    NUMERIC(4,2),
+    shutter_sec   NUMERIC(12,6),
+    iso           INTEGER,
+    exif_complete BOOLEAN NOT NULL DEFAULT FALSE,   -- did we get the core 4 settings?
+    ingested_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (source, source_path)
+);
