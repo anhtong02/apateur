@@ -1,0 +1,15 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16 #postgresql version 16 with pgvector
+    container_name: apateur_db
+    environment:
+      POSTGRES_USER: apateur
+      POSTGRES_PASSWORD: apateur
+      POSTGRES_DB: apateur
+    ports:
+      - "5432:5432"
+    volumes:
+      - apateur_pgdata:/var/lib/postgresql/data
+
+volumes:
+  apateur_pgdata:

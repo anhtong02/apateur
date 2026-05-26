@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets and local config
+.env
+
+# Data — never commit large datasets
+data/raw/
+*.parquet
+*.db
+
+# ML experiment tracking
+mlruns/
