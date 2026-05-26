@@ -51,7 +51,7 @@ CREATE TABLE photos (
     aperture_f    NUMERIC(4,2),
     shutter_sec   NUMERIC(12,6),
     iso           INTEGER,
-    exif_complete BOOLEAN NOT NULL DEFAULT FALSE,   -- did we get the core 4 settings?
+    credibility   NUMERIC(3,2) NOT NULL DEFAULT 0,   -- fraction of core fields present (0.00–1.00),   -- did we get the core 4 settings?
     ingested_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (source, source_path)
 );
