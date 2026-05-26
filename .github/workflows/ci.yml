@@ -1,0 +1,42 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: apateur
+          POSTGRES_PASSWORD: apateur
+          POSTGRES_DB: apateur
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install pytest "psycopg[binary]"
+
+      - name: Load schema and seed
+        env:
+          PGPASSWORD: apateur
+        run: |
+          psql -h localhost -U apateur -d apateur -f sql/001_schema.sql
+          psql -h localhost -U apateur -d apateur -f sql/002_seed_gear.sql
+
+      - name: Run tests
+        run: pytest -v
