@@ -55,3 +55,10 @@ CREATE TABLE photos (
     ingested_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (source, source_path)
 );
+
+CREATE TABLE photo_embeddings(
+    photo_id INTEGER PRIMARY KEY REFERENCES photos(photo_id) ON DELETE CASCADE, --if a photo is delete, the embedding too
+    model_name TEXT NOT NULL,
+    embedding vector(512) NOT NULL,
+    embedded_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
