@@ -20,25 +20,36 @@ def recommend_settings(query_photo_id, k=20):
             return None
         query_vec = query_vec[0]
 
-        # Step 2: find the k nearest neighbors (excluding the query itself),
-        # joined to photos, restricted to complete-EXIF rows.
+        # First: what's the query's dominant tag?
+        tag_row = conn.execute(
+            "SELECT shot_type FROM photo_shot_types WHERE photo_id = %s",
+            (query_photo_id,),
+        ).fetchone()
+        query_tag = tag_row[0] if tag_row else None
+
+        # Neighbors: visually close AND share the query's tag (if it has one).
         neighbors = conn.execute(
             """
             SELECT p.focal_mm, p.aperture_f, p.shutter_sec, p.iso
             FROM photo_embeddings e
             JOIN photos p ON p.photo_id = e.photo_id
+            JOIN photo_shot_types t ON t.photo_id = e.photo_id
             WHERE p.credibility = 1.0
               AND e.photo_id <> %s
+              AND (t.shot_type = %s OR %s::text IS NULL)
             ORDER BY e.embedding <=> %s
             LIMIT %s
             """,
-            (query_photo_id, query_vec, k),
+            (query_photo_id, query_tag, query_tag, query_vec, k),
         ).fetchall()
 
     if not neighbors:
         return None
 
-    return _summarize(neighbors)
+    summary = _summarize(neighbors)
+    if summary is not None:
+        summary["query_tag"] = query_tag
+    return summary
 
 
 # Buckets per field, mapped to how photographers actually think.

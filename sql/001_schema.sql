@@ -62,3 +62,21 @@ CREATE TABLE photo_embeddings(
     embedding vector(512) NOT NULL,
     embedded_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Photo categories (landscape, portrait, etc.), assigned by CLIP zero-shot tagging.
+CREATE TABLE photo_shot_types (
+    photo_id   INTEGER NOT NULL REFERENCES photos(photo_id) ON DELETE CASCADE,
+    shot_type  TEXT NOT NULL,
+    confidence NUMERIC(5,4) NOT NULL,
+    PRIMARY KEY (photo_id, shot_type)
+);
+
+CREATE TABLE users(
+    user_id SERIAL PRIMARY KEY,
+    handle TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE user_gear(
+    user_id INTEGER NOT NULL users(user_id) ON DELETE CASCADE
+)
