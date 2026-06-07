@@ -18,8 +18,9 @@ PROMPT = ChatPromptTemplate.from_messages([
      "  workarounds — just say the user would need a different lens.\n"
      "- A prime lens has ONE focal length. Never describe a prime as having a 'wide end' "
      "  or 'zoom range'.\n"
-     "- Start by naming the shot style, then the best lens and why, then any tradeoffs."),
-    ("human", "FACTS:\n{facts}\n\nWrite the paragraph."),
+     "- Start by naming the shot style, then the best lens and why, then any tradeoffs.\n"
+     "- If a fact says 'Suggested lens to consider buying', mention the top one as a "
+     "  concrete next-step suggestion the user could buy."),    ("human", "FACTS:\n{facts}\n\nWrite the paragraph."),
 ])
 
 
@@ -68,7 +69,14 @@ def _shape_facts(pipeline_result):
                 f"f/{ar['aperture_f']}, ISO {ar['iso']}, shutter {ar['shutter_sec']}s. "
                 f"Tradeoff: {ar['tradeoff']}."
             )
-
+# Lenses worth buying for this kind of shot
+    suggestions = pipeline_result.get("next_purchase", [])
+    if suggestions:
+        for i, s in enumerate(suggestions, 1):
+            facts.append(
+                f"Suggested lens to consider buying ({i}): {s['lens']} "
+                f"(score {s['score']}/100) — {s['fit_note']}."
+            )
     # Note other lenses for honest context
     for lens in ranking[1:]:
         facts.append(
@@ -88,6 +96,7 @@ def explain(pipeline_result):
     llm = ChatOllama(model="llama3.2:3b", temperature=0.2)
     chain = PROMPT | llm
     response = chain.invoke({"facts": facts})
+
     return response.content
 
 

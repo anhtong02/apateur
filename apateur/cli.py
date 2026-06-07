@@ -3,8 +3,8 @@ import argparse
 from apateur.embeddings.clip_embed import embed_image
 from apateur.embeddings.tag import tag_vector
 from apateur.recsys.settings_dist import recommend_settings_for_vector
-from apateur.recsys.lens_rank import rank_lenses
 from apateur.rag.explain import explain
+from apateur.recsys.lens_rank import rank_lenses, suggest_next_purchase
 
 
 def run(image_path, body, lenses):
@@ -29,10 +29,15 @@ def run(image_path, body, lenses):
     print("Ranking your lenses against the recommended recipe...")
     ranking = rank_lenses(body, lenses, recipe)
 
+    print("Looking for lenses worth buying for this kind of shot...")
+    next_purchase = suggest_next_purchase(body, lenses, recipe)
+    print(f"DEBUG next_purchase: {next_purchase}")
+
     pipeline_result = {
         "query_tag": tag,
         "settings": settings,
         "lens_ranking": ranking,
+        "next_purchase": next_purchase,
     }
 
     print("Generating natural-language explanation (this takes ~30s on CPU)...\n")

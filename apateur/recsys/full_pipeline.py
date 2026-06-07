@@ -1,15 +1,9 @@
 from apateur.recsys.settings_dist import recommend_settings
 from apateur.recsys.lens_rank import rank_lenses
+from apateur.recsys.lens_rank import rank_lenses, suggest_next_purchase
 
 
 def recommend(query_photo_id, body_model, lens_models):
-    """The full demo loop: settings + lens ranking + adapted recipes.
-
-    Returns a dict containing:
-      - settings: the bucketed distribution + most_common_combo (the 'ideal' recipe)
-      - lens_ranking: each user lens scored, with an adapted recipe if needed
-      - query_tag: the CLIP-assigned shot type of the reference photo
-    """
     settings = recommend_settings(query_photo_id)
     if settings is None:
         return {"error": f"No recommendation possible — photo {query_photo_id} has no embedding."}
@@ -19,11 +13,13 @@ def recommend(query_photo_id, body_model, lens_models):
         return {"error": "Settings recommendation has no recipe to rank lenses against."}
 
     ranking = rank_lenses(body_model, lens_models, recipe)
+    next_purchase = suggest_next_purchase(body_model, lens_models, recipe)
 
     return {
-        "query_tag":   settings.get("query_tag"),
-        "settings":    settings,
-        "lens_ranking": ranking,
+        "query_tag":     settings.get("query_tag"),
+        "settings":      settings,
+        "lens_ranking":  ranking,
+        "next_purchase": next_purchase,
     }
 
 

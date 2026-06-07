@@ -97,6 +97,72 @@ def rank_lenses(body_model, lens_models, recipe):
     return ranked
 
 
+def suggest_next_purchase(body_model, owned_lens_models, recipe, top_n=3):
+    """Suggest lenses the user doesn't own that would deliver the recipe well.
+
+    Returns up to top_n suggestions ranked by fit.
+    """
+    target_focal = recipe.get("focal_mm")
+    target_aperture = recipe.get("aperture_f")
+
+    if target_focal is None or target_aperture is None:
+        return []
+
+    with psycopg.connect(DB) as conn:
+        # All lenses compatible with the body, excluding what the user already owns.
+        rows = conn.execute(
+            """
+            SELECT l.brand, l.model,
+                   l.focal_min_mm, l.focal_max_mm, l.aperture_max
+            FROM lenses l
+            JOIN camera_bodies b ON b.model = %s
+            JOIN compatibility c
+              ON c.lens_id = l.lens_id AND c.body_id = b.body_id
+            WHERE c.fit = 'native'
+              AND NOT (l.model = ANY(%s))
+            """,
+            (body_model, owned_lens_models),
+        ).fetchall()
+
+    suggestions = []
+    for brand, model, fmin, fmax, ap_widest in rows:
+        # Only consider lenses that actually cover the focal length.
+        if not (float(fmin) <= float(target_focal) <= float(fmax)):
+            continue
+
+        # Score by aperture margin (how much faster than the recipe asks).
+        # A lens that exactly hits the target gets ~baseline; faster gets bonus.
+        if float(ap_widest) <= float(target_aperture):
+            ap_margin_stops = _stops_diff(float(target_aperture), float(ap_widest))
+            score = 80 + min(20, 5 * ap_margin_stops)
+            note = (
+                f"Hits f/{target_aperture} exactly" if ap_margin_stops < 0.1
+                else f"Faster than needed by ~{ap_margin_stops:.1f} stops "
+                     f"(extra low-light headroom)"
+            )
+        else:
+            # Lens covers focal but can't reach recipe aperture — partial fit.
+            shortfall = _stops_diff(float(ap_widest), float(target_aperture))
+            score = max(20, 80 - 20 * shortfall)
+            note = (
+                f"Covers focal but maxes at f/{ap_widest} "
+                f"(~{shortfall:.1f} stops slower than ideal)"
+            )
+
+        # Tiny preference for primes when the recipe is a prime focal.
+        if fmin == fmax:
+            score += 2
+
+        suggestions.append({
+            "lens": f"{brand} {model}",
+            "score": round(score),
+            "fit_note": note,
+        })
+
+    suggestions.sort(key=lambda s: s["score"], reverse=True)
+    return suggestions[:top_n]
+
+
 def _stops_diff(slower_f, faster_f):
     """How many stops slower is `slower_f` than `faster_f`? f/2.8 vs f/1.8 ~ 1.3 stops."""
     return 2 * math.log2(slower_f / faster_f)
