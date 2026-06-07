@@ -66,6 +66,14 @@ def tag_all_photos():
 
         conn.commit()
 
+def tag_vector(image_vec):
+    """Given a single CLIP image vector (list or tensor), return its best tag."""
+    tag_vectors = _embed_tags()
+    img = torch.tensor(image_vec).unsqueeze(0)
+    sims = (img @ tag_vectors.T).squeeze(0)
+    best_idx = int(sims.argmax())
+    return TYPES[best_idx], round(float(sims[best_idx]), 4)
+
 
 if __name__ == "__main__":
     tag_all_photos()

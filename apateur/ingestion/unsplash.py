@@ -68,8 +68,8 @@ def load_unsplash(path, chunksize=5000, limit=None):
     reader = pd.read_csv(
         path, sep="\t", chunksize=chunksize,
         usecols=["photo_id"] + list(COLS.keys()),
-        dtype=str,                 # read everything as text; we coerce later
-        on_bad_lines="skip",       # a few malformed rows won't kill the run
+        dtype=str,                 # read everything as text
+        on_bad_lines="skip",       # a few bad rows won't kill the run
     )
 
     with psycopg.connect(DB) as conn:

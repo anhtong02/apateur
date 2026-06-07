@@ -7,7 +7,7 @@ DB = "postgresql://apateur:apateur@localhost:5432/apateur"
 def rank_lenses(body_model, lens_models, recipe):
     """Rank a user's lenses against a settings recipe.
 
-    body_model: str — e.g. "D3200"
+    body_model: str; FOR Example "D3200"
     lens_models: list of strings — lenses the user owns
     recipe: dict with 'focal_mm' and 'aperture_f' (from the recommender)
 

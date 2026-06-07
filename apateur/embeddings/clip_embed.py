@@ -21,7 +21,7 @@ def embed_image(path):
         output = _model.get_image_features(**inputs) ##getting the actual 512 number vectors
         features = output.pooler_output if hasattr(output, "pooler_output") else output 
 
-    # Normalize to unit length so cosine similarity works cleanly later.
+    # Normalize to unit length 
     features = features / features.norm(dim=-1, keepdim=True)
     return features[0].tolist()                 # 512 floats
 

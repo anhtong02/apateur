@@ -1,7 +1,7 @@
 from PIL import Image
 from PIL.ExifTags import TAGS
 
-# The only fields we care about, by their EXIF tag name.
+# fields we care about from the unsplash each pic, by their EXIF tag name.
 WANTED = {
     "Make": "camera_make",
     "Model": "camera_model",
@@ -13,7 +13,7 @@ WANTED = {
 }
 
 def _to_float(value):
-    """Pillow sometimes returns IFDRational or odd types. Force a clean float."""
+    """Pillow sometimes returns weird types. This func forces a float"""
     if value is None:
         return None
     try:
@@ -32,7 +32,7 @@ def _to_int(value):
 
 
 def shutter_to_text(seconds):
-    """0.00625 -> '1/160'. For display only; we still store the float."""
+    """0.00625 -> '1/160'. For display only; still store the float"""
     if seconds is None:
         return None
     if seconds >= 1:
@@ -42,15 +42,15 @@ def shutter_to_text(seconds):
 
 
 def extract_exif(path):
-    """Read one photo, return a dict of the settings we care about.
-    Missing fields come back as None. Never raises on bad EXIF."""
+    """open and read 1 photo, return a dict of the settings we care about.
+    Missing fields come back as None"""
     result = {field: None for field in WANTED.values()}
 
     try:
         img = Image.open(path)
         exif = img.getexif()
     except Exception:
-        return result  # not an image / unreadable — all None
+        return result  # this not an image and unreadable so return all None
 
     # Merge top-level tags and the nested camera-settings block.
     tags = dict(exif)

@@ -1,6 +1,7 @@
 from collections import Counter
 import psycopg
 from pgvector.psycopg import register_vector
+import numpy as np
 
 DB = "postgresql://apateur:apateur@localhost:5432/apateur"
 
@@ -51,6 +52,46 @@ def recommend_settings(query_photo_id, k=20):
         summary["query_tag"] = query_tag
     return summary
 
+def recommend_settings_for_vector(query_vec, query_tag=None, k=20):
+    """Same as recommend_settings, but the query is an arbitrary CLIP vector
+    (from an uploaded photo) rather than a photo_id already in the database."""
+    query_vec = np.array(query_vec, dtype=np.float32)   # <-- add this line
+    with psycopg.connect(DB) as conn:
+        register_vector(conn)
+
+        # Same neighbor query as before, but without the "exclude self" clause
+        # since the query isn't in the database.
+        if query_tag:
+            sql = """
+                SELECT p.focal_mm, p.aperture_f, p.shutter_sec, p.iso
+                FROM photo_embeddings e
+                JOIN photos p ON p.photo_id = e.photo_id
+                JOIN photo_shot_types t ON t.photo_id = e.photo_id
+                WHERE p.credibility = 1.0 AND t.shot_type = %s
+                ORDER BY e.embedding <=> %s
+                LIMIT %s
+            """
+            params = (query_tag, query_vec, k)
+        else:
+            sql = """
+                SELECT p.focal_mm, p.aperture_f, p.shutter_sec, p.iso
+                FROM photo_embeddings e
+                JOIN photos p ON p.photo_id = e.photo_id
+                WHERE p.credibility = 1.0
+                ORDER BY e.embedding <=> %s
+                LIMIT %s
+            """
+            params = (query_vec, k)
+
+        neighbors = conn.execute(sql, params).fetchall()
+
+    if not neighbors:
+        return None
+
+    summary = _summarize(neighbors)
+    if summary is not None:
+        summary["query_tag"] = query_tag
+    return summary
 
 # Buckets per field, mapped to how photographers actually think.
 BUCKETS = {

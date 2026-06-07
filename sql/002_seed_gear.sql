@@ -1,4 +1,4 @@
--- Mount 
+-- mount 
 INSERT INTO mounts (name, manufacturer) VALUES ('Nikon F', 'Nikon')
 ON CONFLICT (name) DO NOTHING;
 
@@ -7,7 +7,7 @@ INSERT INTO camera_bodies (brand, model, mount_id, crop_factor)
 VALUES ('Nikon', 'D3200', 1, 1.5)
 ON CONFLICT (brand, model) DO NOTHING;
 
--- A few lenses (mount_id 1 = Nikon F)
+-- some lenses (mount_id 1 = Nikon F)
 INSERT INTO lenses (brand, model, native_mount_id, focal_min_mm, focal_max_mm, aperture_max) VALUES
   ('Tokina', 'AT-X 116 PRO DX II 11-16mm f/2.8', 1, 11, 16, 2.8),
   ('Nikon',  'AF-S DX 35mm f/1.8G',           1, 35, 35, 1.8),
